@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عمار | متجر احترافي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+--main:#1f3d2b;
+--accent:#c6a75e;
+--bg:#f4f6f4;
+--card:#ffffff;
+}
+body{
+margin:0;
+font-family:'Cairo',sans-serif;
+background:var(--bg);
+transition:.3s;
+}
+.dark{
+--bg:#111;
+--card:#1c1c1c;
+color:white;
+}
+header{
+background:linear-gradient(90deg,var(--main),#2f6b45);
+color:white;
+padding:15px;
+display:flex;
+flex-wrap:wrap;
+justify-content:space-between;
+align-items:center;
+}
+header h1{margin:0;font-size:20px;}
+.controls{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+}
+input,select{
+padding:6px;
+border-radius:8px;
+border:none;
+}
+button{
+padding:7px 14px;
+border:none;
+border-radius:20px;
+cursor:pointer;
+background:var(--main);
+color:white;
+}
+.banner{
+height:180px;
+background:linear-gradient(90deg,#2f6b45,#c6a75e);
+display:flex;
+align-items:center;
+justify-content:center;
+color:white;
+font-size:24px;
+font-weight:900;
+animation:fade 5s infinite alternate;
+}
+@keyframes fade{
+from{opacity:.7}
+to{opacity:1}
+}
+.products{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+padding:20px;
+}
+.card{
+background:var(--card);
+padding:15px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.08);
+transition:.3s;
+}
+.card:hover{
+transform:translateY(-5px);
+}
+.price{color:var(--main);font-weight:bold}
+.stars{color:gold}
+.cart-panel{
+position:fixed;
+top:0;
+left:-100%;
+width:350px;
+height:100%;
+background:white;
+padding:20px;
+overflow:auto;
+box-shadow:5px 0 20px rgba(0,0,0,0.2);
+transition:.4s;
+}
+.cart-panel.active{left:0}
+.toast{
+position:fixed;
+bottom:20px;
+right:20px;
+background:var(--main);
+color:white;
+padding:10px 20px;
+border-radius:20px;
+display:none;
+}
+footer{
+background:var(--main);
+color:white;
+text-align:center;
+padding:10px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌿 عمار للسدر والحناء</h1>
+<div class="controls">
+<input type="text" id="search" placeholder="بحث...">
+<select id="filter">
+<option value="all">كل المنتجات</option>
+<option value="سدر">سدر</option>
+<option value="حناء">حناء</option>
+<option value="مشاط">مشاط</option>
+</select>
+<select id="sort">
+<option value="default">ترتيب</option>
+<option value="high">الأعلى سعراً</option>
+<option value="low">الأقل سعراً</option>
+</select>
+<button onclick="toggleDark()">🌙</button>
+<button onclick="toggleCart()">🛒 (<span id="cartCount">0</span>)</button>
+</div>
+</header>
+
+<div class="banner">أفضل سدر طبيعي 100% ✨</div>
+
+<section class="products" id="products"></section>
+
+<div class="cart-panel" id="cartPanel"></div>
+
+<div class="toast" id="toast">تمت الإضافة للسلة</div>
+
+<footer>© 2026 متجر عمار الاحترافي</footer>
+
+<script>
+
+let products=[
+{id:1,name:"سدر طبيعي فاخر",type:"سدر",price:39,rating:5},
+{id:2,name:"حناء حمراء طبيعية",type:"حناء",price:39,rating:4},
+{id:3,name:"مشاط أصلي",type:"مشاط",price:29,rating:5},
+{id:4,name:"سدر ملكي مطحون",type:"سدر",price:49,rating:5},
+{id:5,name:"حناء هندية فاخرة",type:"حناء",price:45,rating:4}
+];
+
+let cart=[];
+
+function renderProducts(){
+let search=document.getElementById("search").value;
+let filter=document.getElementById("filter").value;
+let sort=document.getElementById("sort").value;
+
+let filtered=products.filter(p=>{
+return (filter==="all"||p.type===filter) &&
+p.name.includes(search);
+});
+
+if(sort==="high") filtered.sort((a,b)=>b.price-a.price);
+if(sort==="low") filtered.sort((a,b)=>a.price-b.price);
+
+let html="";
+filtered.forEach(p=>{
+html+=`
+<div class="card">
+<h4>${p.name}</h4>
+<p class="stars">${"★".repeat(p.rating)}</p>
+<p class="price">${p.price} ريال</p>
+<input type="number" min="1" value="1" id="q${p.id}">
+<button onclick="addToCart(${p.id})">أضف للسلة</button>
+</div>`;
+});
+
+document.getElementById("products").innerHTML=html;
+}
+
+function addToCart(id){
+let product=products.find(p=>p.id===id);
+let qty=parseInt(document.getElementById("q"+id).value);
+cart.push({...product,qty});
+document.getElementById("cartCount").innerText=cart.length;
+showToast();
+}
+
+function toggleCart(){
+let panel=document.getElementById("cartPanel");
+panel.classList.toggle("active");
+let total=0;
+let html="<h3>سلة المشتريات</h3>";
+cart.forEach((item,i)=>{
+let sub=item.price*item.qty;
+total+=sub;
+html+=`<p>${item.name} × ${item.qty} = ${sub} ريال</p>`;
+});
+html+=`
+<hr>
+<input id="coupon" placeholder="كوبون خصم">
+<button onclick="applyCoupon()">تطبيق</button>
+<p id="discount"></p>
+<b>الإجمالي: <span id="total">${total}</span> ريال</b>
+`;
+panel.innerHTML=html;
+}
+
+function applyCoupon(){
+let code=document.getElementById("coupon").value;
+let total=parseInt(document.getElementById("total").innerText);
+if(code==="AMMAR10"){
+let newTotal=total-(total*0.1);
+document.getElementById("total").innerText=newTotal;
+document.getElementById("discount").innerText="تم تطبيق خصم 10%";
+}
+}
+
+function showToast(){
+let t=document.getElementById("toast");
+t.style.display="block";
+setTimeout(()=>t.style.display="none",2000);
+}
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+}
+
+document.getElementById("search").addEventListener("input",renderProducts);
+document.getElementById("filter").addEventListener("change",renderProducts);
+document.getElementById("sort").addEventListener("change",renderProducts);
+
+renderProducts();
+
+</script>
+
+</body>
+</html>
